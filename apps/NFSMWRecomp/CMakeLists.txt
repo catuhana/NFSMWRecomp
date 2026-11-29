@@ -58,7 +58,7 @@ if(WIN32)
     )
 endif()
 
-rexglue_setup_target(NFSMWRecomp GPU_PLUGINS xenos)
+rexglue_setup_target(NFSMWRecomp)
 
 target_link_libraries(NFSMWRecomp PRIVATE nfd beman::cstring_view)
 
