@@ -6,75 +6,84 @@
 #include "Patches.hpp"
 #include "UI/ISOExtractDialog.hpp"
 
+#include <rex/kernel/title_paths.h>
+#include <rex/path_settings.h>
+#include <rex/platform/file.h>
+
 #include <filesystem>
-#include <utility>
-
-// Force the use of discrete GPUs on devices with hybric graphics.
-#ifdef _WIN32
-#include <windows.h>
-
-extern "C" {
-_declspec(dllexport) DWORD NvOptimusEnablement = 0x00000001;
-_declspec(dllexport) DWORD AmdPowerXpressRequestHighPerformance = 0x00000001;
-}
-#endif
+#include <memory>
 
 namespace NFSMW {
 
-namespace {
-/**
- * @brief Populates missing path configurations with default values.
- *
- * If any of the paths are not set (not explicitly set via config file or
- * command line) for things like debugging purposes, have them default to
- * subdirectories of the executable folder.
- */
-void SetPaths(rex::PathConfig &paths) {
-  const auto executable_folder = rex::filesystem::GetExecutableFolder();
+App::App() : TitleApp("NFSMWRecomp", kPPCImageConfig) {}
 
-  if (paths.game_data_root.empty()) {
-    paths.game_data_root = executable_folder / "game";
+auto App::OnConfigure(rex::SettingsRegistry &settings) -> rex::Result<void> {
+  REX_TRY_VOID(TitleApp::OnConfigure(settings));
+
+  const auto executable_folder = rex::platform::GetExecutableFolder();
+  auto &paths = REX_PATHS();
+  if (paths.user_root.Get().empty()) {
+    REX_TRY_VOID(paths.user_root.Set(executable_folder / "userdata"));
+  }
+  if (paths.cache_root.Get().empty()) {
+    REX_TRY_VOID(paths.cache_root.Set(executable_folder / "cache"));
   }
 
-  if (!rex::cvar::HasNonDefaultValue("user_data_root")) {
-    paths.user_data_root = executable_folder / "userdata";
+  auto &title_paths = GetTitleRuntime().GetTitlePaths();
+  if (title_paths.game_root.Get().empty()) {
+    REX_TRY_VOID(title_paths.game_root.Set(executable_folder / "game"));
   }
 
-  if (!rex::cvar::HasNonDefaultValue("cache_root")) {
-    paths.cache_root = executable_folder / "cache";
-  }
-}
-} // namespace
-
-auto App::Create(rex::ui::WindowedAppContext &ctx)
-    -> std::unique_ptr<rex::ui::WindowedApp> {
-  return std::unique_ptr<App>(new App(ctx, "NFSMWRecomp", PPCImageConfig));
+  return rex::Ok();
 }
 
-auto App::OnFinalizePaths(const rex::PathConfig &defaults,
-                          std::function<void(rex::PathConfig)> resume)
-    -> std::optional<rex::PathConfig> {
-  if (std::filesystem::exists(defaults.game_data_root /
-                              ISOExtract::kCompleteMarker)) {
-    return defaults;
+auto App::OnInit() -> rex::Result<void> {
+  REX_TRY_VOID(TitleApp::OnInit());
+
+  auto &title_paths = GetTitleRuntime().GetTitlePaths();
+  auto game_root = title_paths.game_root.Get();
+  if (game_root.empty()) {
+    game_root = rex::platform::GetExecutableFolder() / "game";
+    REX_TRY_VOID(title_paths.game_root.Set(game_root));
   }
 
-  new UI::ISOExtract::Dialog(imgui_drawer(), defaults.game_data_root,
-                             std::move(resume));
+  if (!std::filesystem::exists(game_root / ISOExtract::kCompleteMarker)) {
+    needs_install_ = true;
+    if (auto *ui = FindUI()) {
+      ui->AddDialog(std::make_unique<UI::ISOExtract::Dialog>(
+          game_root, [this]() noexcept { needs_install_ = false; }));
+    }
+  }
 
-  return std::nullopt;
+  return rex::Ok();
 }
 
-void App::OnConfigurePaths(rex::PathConfig &paths) { SetPaths(paths); }
+auto App::OnTitleLaunch(rex::kernel::TitleRuntime &title)
+    -> rex::Result<void> {
+  patch_guards_ = patches_.InstallAll(title.GetGuestMemory());
+  return rex::Ok();
+}
 
-void App::OnPostLoadXexImage() {
-  if (auto *memory = runtime()->memory()) {
-    Patches::InstallAll<Patches::PostProcessing, Patches::BlackEdition>(
-        *memory);
-  }
+void App::OnStop() {
+  TitleApp::OnStop();
+  patch_guards_.clear();
 }
 
 } // namespace NFSMW
 
-// NOLINTNEXTLINE(modernize-use-trailing-return-type)
-REX_DEFINE_APP(NFSMW, NFSMW::App::Create)
+namespace {
+
+int NFSMWMain(NFSMW::App &app, const rex::CLIArgList &args) {
+  if (app.Init(args)) {
+    while (app.NeedsInstall() && app.RunFrame()) {
+    }
+    if (!app.NeedsInstall() && app.LaunchTitle()) {
+      app.Run();
+    }
+  }
+  return app.Shutdown();
+}
+
+} // namespace
+
+REX_TITLE_APP_MAIN(NFSMW::App, NFSMWMain)

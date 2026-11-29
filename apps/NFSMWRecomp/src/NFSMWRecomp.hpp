@@ -1,26 +1,32 @@
 #pragma once
 
-#include <rex/rex_app.h>
+#include "Patches.hpp"
 
-#include <functional>
-#include <memory>
-#include <optional>
+#include <rex/app/title_app.h>
+#include <rex/utility.h>
+
+#include <vector>
 
 namespace NFSMW {
 
-class App : public rex::ReXApp {
+class App : public rex::app::TitleApp {
 public:
-  using rex::ReXApp::ReXApp;
+  App();
 
-  static auto Create(rex::ui::WindowedAppContext &ctx)
-      -> std::unique_ptr<rex::ui::WindowedApp>;
+  [[nodiscard]] bool NeedsInstall() const noexcept { return needs_install_; }
 
 protected:
-  void OnConfigurePaths(rex::PathConfig &paths) override;
-  auto OnFinalizePaths(const rex::PathConfig &defaults,
-                       std::function<void(rex::PathConfig)> resume)
-      -> std::optional<rex::PathConfig> override;
-  void OnPostLoadXexImage() override;
+  [[nodiscard]] auto OnConfigure(rex::SettingsRegistry &settings)
+      -> rex::Result<void> override;
+  [[nodiscard]] auto OnInit() -> rex::Result<void> override;
+  [[nodiscard]] auto OnTitleLaunch(rex::kernel::TitleRuntime &title)
+      -> rex::Result<void> override;
+  void OnStop() override;
+
+private:
+  Patches::Registry<Patches::PostProcessing, Patches::BlackEdition> patches_;
+  std::vector<rex::ScopeGuard> patch_guards_;
+  bool needs_install_ = false;
 };
 
 } // namespace NFSMW

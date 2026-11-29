@@ -37,10 +37,11 @@ constexpr ImVec4 kTransparent{0.0F, 0.0F, 0.0F, 0.0F};
 
 } // namespace
 
-void Dialog::OnDraw(ImGuiIO &io) {
+bool Dialog::Draw(ImGuiIO &io) {
   if (const auto select_clicked = Render(io)) {
-    Update(*select_clicked);
+    return Update(*select_clicked);
   }
+  return true;
 }
 
 auto Dialog::Render(ImGuiIO &io) -> std::optional<bool> {
@@ -178,8 +179,9 @@ auto Dialog::Render(ImGuiIO &io) -> std::optional<bool> {
   return select_clicked;
 }
 
-void Dialog::Update(bool select_clicked) {
+auto Dialog::Update(bool select_clicked) -> bool {
   std::optional<State> next_state;
+  bool keep_open = true;
 
   std::visit(
       Overloaded{
@@ -216,10 +218,10 @@ void Dialog::Update(bool select_clicked) {
                 extracting.task.wait_for(0s) == std::future_status::ready) {
               auto result = extracting.task.get();
               if (result.has_value()) {
-                if (resume_) {
-                  resume_(rex::PathConfig{.game_data_root = game_data_root_});
+                if (on_complete_) {
+                  on_complete_();
                 }
-                Close();
+                keep_open = false;
               } else {
                 next_state = States::SelectISO{.last_error = result.error()};
               }
@@ -230,6 +232,7 @@ void Dialog::Update(bool select_clicked) {
   if (next_state) {
     state_ = std::move(*next_state);
   }
+  return keep_open;
 }
 
 auto Dialog::LaunchFilePicker()

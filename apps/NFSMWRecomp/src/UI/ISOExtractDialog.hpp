@@ -4,8 +4,7 @@
 
 #include "../ISOExtract.hpp"
 
-#include <rex/rex_app.h>
-#include <rex/ui/imgui_dialog.h>
+#include <rex/ui/ui_system.h>
 
 #include <filesystem>
 #include <functional>
@@ -21,14 +20,12 @@ namespace csv = beman::cstring_view;
 
 namespace Extraction = ::NFSMW::ISOExtract;
 
-class Dialog : public rex::ui::ImGuiDialog {
+class Dialog : public rex::ui::DialogBase {
 public:
-  explicit Dialog(rex::ui::ImGuiDrawer *drawer,
-                  std::filesystem::path game_data_root,
-                  std::function<void(rex::PathConfig)> resume)
-      : rex::ui::ImGuiDialog(drawer),
-        game_data_root_(std::move(game_data_root)), resume_(std::move(resume)) {
-  }
+  explicit Dialog(std::filesystem::path game_data_root,
+                  std::function<void()> on_complete)
+      : game_data_root_(std::move(game_data_root)),
+        on_complete_(std::move(on_complete)) {}
 
   [[nodiscard]] static constexpr csv::cstring_view
   to_string(Extraction::Error error) noexcept {
@@ -48,8 +45,7 @@ public:
     }
   }
 
-protected:
-  void OnDraw(ImGuiIO &io) override;
+  bool Draw(ImGuiIO &io) override;
 
 private:
   struct States {
@@ -71,14 +67,14 @@ private:
       std::variant<States::SelectISO, States::Browsing, States::Extracting>;
 
   auto Render(ImGuiIO &io) -> std::optional<bool>;
-  void Update(bool select_clicked);
+  auto Update(bool select_clicked) -> bool;
 
   [[nodiscard]] static auto PromptForISO()
       -> std::optional<std::filesystem::path>;
   auto LaunchFilePicker() -> std::future<std::optional<std::filesystem::path>>;
 
   std::filesystem::path game_data_root_;
-  std::function<void(rex::PathConfig)> resume_;
+  std::function<void()> on_complete_;
 
   State state_ = States::SelectISO{};
 };

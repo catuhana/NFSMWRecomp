@@ -2,7 +2,12 @@ include(FetchContent)
 
 include(cmake/merge_game_configs.cmake)
 
-include(generated/rexglue.cmake)
+if(REXSDK_DIR)
+    add_subdirectory("${REXSDK_DIR}" rexglue-sdk)
+else()
+    find_package(rexglue REQUIRED CONFIG)
+endif()
+rexglue_project(NFSMWRecomp OUTPUT_DIR generated/default)
 
 FetchContent_Declare(nfd
     GIT_REPOSITORY https://github.com/btzy/nativefiledialog-extended
