@@ -23,7 +23,7 @@ BEGIN
     BEGIN
       VALUE "Comments", "Not affiliated with or endorsed by Electronic Arts."
       VALUE "CompanyName", "NFSMWRecomp Project"
-      VALUE "FileDescription", "NFSMWRecomp - Recompiled Need for Speed: Most Wanted (2005)"
+      VALUE "FileDescription", "A static recompilation of the Xbox 360 version of Need for Speed: Most Wanted (2005)."
       VALUE "FileVersion", "@NFSMW_RECOMP_VERSION_MANIFEST@"
       VALUE "InternalName", "NFSMWRecomp"
       VALUE "LegalCopyright", "Copyright (c) NFSMWRecomp Contributors"
