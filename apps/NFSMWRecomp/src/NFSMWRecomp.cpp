@@ -8,7 +8,6 @@
 #include <rex/kernel/title_runtime.h>
 #include <rex/path_settings.h>
 #include <rex/result.h>
-#include <rex/settings_registry.h>
 
 namespace NFSMW {
 
@@ -38,6 +37,5 @@ void App::OnStop() {
 
 } // namespace NFSMW
 
-// NOLINTBEGIN(misc-use-anonymous-namespace,modernize-use-trailing-return-type)
+// NOLINTNEXTLINE(misc-use-anonymous-namespace,modernize-use-trailing-return-type)
 REX_TITLE_APP(NFSMW::App)
-// NOLINTEND(misc-use-anonymous-namespace,modernize-use-trailing-return-type)
