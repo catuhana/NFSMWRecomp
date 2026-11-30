@@ -2,7 +2,7 @@
 
 #include "Patches.hpp"
 #include "Patches/BlackEdition.hpp"
-#include "Patches/PostProcessing.hpp"
+#include "Patches/HdrBloom.hpp"
 
 #include <rex/app/title_app.h>
 #include <rex/kernel/title_runtime.h>
@@ -23,7 +23,7 @@ protected:
   void OnStop() override;
 
 private:
-  Patches::Manager<Patches::PostProcessing, Patches::BlackEdition> patches_;
+  Patches::Manager<Patches::HdrBloom, Patches::BlackEdition> patches_;
 };
 
 } // namespace NFSMW

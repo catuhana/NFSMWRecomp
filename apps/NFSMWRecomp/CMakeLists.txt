@@ -9,7 +9,7 @@ rexglue_project(NFSMWRecomp OUTPUT_DIR generated/default)
 
 add_executable(NFSMWRecomp WIN32
     src/Patches/BlackEdition.cpp
-    src/Patches/PostProcessing.cpp
+    src/Patches/HdrBloom.cpp
 
     src/NFSMWRecomp.cpp
 )

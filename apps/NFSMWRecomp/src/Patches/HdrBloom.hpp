@@ -9,12 +9,12 @@
 
 namespace NFSMW::Patches {
 
-struct PostProcessing {
+struct HdrBloom {
   struct Settings final : rex::SettingOwner {
     Settings() : SettingOwner("patches") {}
 
-    REX_SETTING(bool, disable_post_processing, false,
-                "Disable post-processing effects");
+    REX_SETTING(bool, disable_hdr_bloom, false,
+                "Disable HDR bloom and adaptive luminance");
   };
 
   static constexpr std::uint32_t kFlagVirtualAddress = 0x828F48B2;

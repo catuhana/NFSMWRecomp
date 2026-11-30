@@ -1,4 +1,4 @@
-#include "PostProcessing.hpp"
+#include "HdrBloom.hpp"
 
 #include "../Patches.hpp"
 
@@ -11,23 +11,22 @@
 
 namespace NFSMW::Patches {
 
-static_assert(Patch<PostProcessing>);
+static_assert(Patch<HdrBloom>);
 
-auto PostProcessing::Install(rex::kernel::GuestMemory &memory,
-                             Settings &settings)
+auto HdrBloom::Install(rex::kernel::GuestMemory &memory, Settings &settings)
     -> rex::Result<rex::ScopeGuard> {
-  REX_TRY_VOID(SetDisabled(memory, settings.disable_post_processing.Get()));
-  return settings.disable_post_processing.OnChange(
+  REX_TRY_VOID(SetDisabled(memory, settings.disable_hdr_bloom.Get()));
+  return settings.disable_hdr_bloom.OnChange(
       [&memory](const bool &disabled) -> void {
         if (auto res = SetDisabled(memory, disabled); !res) {
-          REXLOG_ERROR("Failed to update post-processing patch: {}",
+          REXLOG_ERROR("Failed to update HDR bloom patch: {}",
                        res.error().GetDescription());
         }
       });
 }
 
-auto PostProcessing::SetDisabled(rex::kernel::GuestMemory &memory,
-                                 bool disabled) -> rex::Result<void> {
+auto HdrBloom::SetDisabled(rex::kernel::GuestMemory &memory, bool disabled)
+    -> rex::Result<void> {
   return memory.Store<std::uint8_t>(
       kFlagVirtualAddress, disabled ? std::uint8_t{0} : std::uint8_t{1});
 }
