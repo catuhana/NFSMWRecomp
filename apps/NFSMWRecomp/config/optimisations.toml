@@ -1,0 +1,11 @@
+setjmp_address = 0x826BF180
+longjmp_address = 0x826BCD30
+
+cr_as_local = true
+ctr_as_local = true
+forward_stack_stores = true
+# non_volatile_as_local = true
+reserved_as_local = true
+skip_lr = true
+skip_msr = true
+xer_as_local = true
