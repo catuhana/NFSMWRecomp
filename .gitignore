@@ -1,5 +1,11 @@
 .cache/
 .idea/
 .vs/
+.vscode/*
+!.vscode/settings.json
 
 build/
+out/
+
+.DS_Store
+Thumbs.db

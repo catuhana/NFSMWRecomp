@@ -1,6 +1,4 @@
-include(FetchContent)
-
-include(cmake/merge_game_configs.cmake)
+include(GNUInstallDirs)
 
 if(REXSDK_DIR)
     add_subdirectory("${REXSDK_DIR}" rexglue-sdk)
@@ -9,30 +7,10 @@ else()
 endif()
 rexglue_project(NFSMWRecomp OUTPUT_DIR generated/default)
 
-FetchContent_Declare(nfd
-    GIT_REPOSITORY https://github.com/btzy/nativefiledialog-extended
-    GIT_TAG v1.3.0
-)
-if(LINUX)
-    set(NFD_PORTAL ON CACHE BOOL "Use xdg-desktop-portal" FORCE)
-endif()
-FetchContent_MakeAvailable(nfd)
-
-FetchContent_Declare(beman.cstring_view
-    GIT_REPOSITORY https://github.com/bemanproject/cstring_view
-    GIT_TAG bee112df1e994ab842556677d698428c3edbf713
-)
-FetchContent_MakeAvailable(beman.cstring_view)
-
-set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE)
-
 add_executable(NFSMWRecomp WIN32
     src/Patches/BlackEdition.cpp
     src/Patches/PostProcessing.cpp
 
-    src/UI/ISOExtractDialog.cpp
-
-    src/ISOExtract.cpp
     src/NFSMWRecomp.cpp
 )
 
@@ -52,9 +30,9 @@ if(WIN32)
         ${CMAKE_CURRENT_BINARY_DIR}/NFSMWRecomp.manifest
         @ONLY
     )
-    
-    target_include_directories(NFSMWRecomp PRIVATE
-        ${PACKAGING_DIR}
+
+    set_source_files_properties(${CMAKE_CURRENT_BINARY_DIR}/NFSMWRecomp.rc PROPERTIES
+        INCLUDE_DIRECTORIES "${PACKAGING_DIR}"
     )
 
     target_sources(NFSMWRecomp PRIVATE
@@ -65,13 +43,46 @@ endif()
 
 rexglue_setup_target(NFSMWRecomp)
 
-target_link_libraries(NFSMWRecomp PRIVATE nfd beman::cstring_view)
-
-merge_game_configs(
-    TARGET NFSMWRecomp
-    FILES
-        ${CMAKE_CURRENT_SOURCE_DIR}/config/game/header.toml
-        ${CMAKE_CURRENT_SOURCE_DIR}/config/game/runtime.toml
-        ${CMAKE_CURRENT_SOURCE_DIR}/config/game/keyboard_binds.toml
-    OUTPUT_FILE $<TARGET_FILE_DIR:NFSMWRecomp>/NFSMWRecomp.toml
+target_compile_options(NFSMWRecomp PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+    -Wconversion
+    -Wshadow
 )
+
+set_target_properties(NFSMWRecomp PROPERTIES
+    INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE
+)
+
+install(TARGETS NFSMWRecomp
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+)
+
+rexglue_get_runtime_files(NFSMWRecomp NFSMW_RUNTIME_FILES)
+if(NFSMW_RUNTIME_FILES)
+    install(FILES ${NFSMW_RUNTIME_FILES}
+        DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()
+
+if(LINUX)
+    set(LINUX_PACKAGING_DIR ${CMAKE_CURRENT_SOURCE_DIR}/packaging/Linux)
+
+    configure_file(
+        ${LINUX_PACKAGING_DIR}/io.github.catuhana.NFSMWRecomp.desktop.in
+        ${CMAKE_CURRENT_BINARY_DIR}/io.github.catuhana.NFSMWRecomp.desktop
+        @ONLY
+    )
+
+    install(FILES ${CMAKE_CURRENT_BINARY_DIR}/io.github.catuhana.NFSMWRecomp.desktop
+        DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/applications
+    )
+
+    foreach(_icon_size 16x16 32x32 48x48 64x64)
+        install(FILES
+            ${LINUX_PACKAGING_DIR}/icons/hicolor/${_icon_size}/apps/io.github.catuhana.NFSMWRecomp.png
+            DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/${_icon_size}/apps
+        )
+    endforeach()
+endif()

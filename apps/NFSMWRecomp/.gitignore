@@ -1,3 +1,6 @@
 /game
+/userdata/
+/cache/
+/logs/
 
 generated/default/
